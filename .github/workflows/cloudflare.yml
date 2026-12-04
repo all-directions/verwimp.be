@@ -31,6 +31,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: cloudflare/wrangler-action@v3
         with:
+          wranglerVersion: "4.171.0"
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
@@ -41,6 +42,7 @@ jobs:
         id: preview
         uses: cloudflare/wrangler-action@v3
         with:
+          wranglerVersion: "4.171.0"
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: versions upload --preview-alias pr-${{ github.event.number }}
