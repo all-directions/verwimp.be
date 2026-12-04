@@ -164,9 +164,7 @@ def status_badge():
             f'<span class="status__text"></span></p>')
 
 
-ICOON_KALENDER = ('<svg class="closure__icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" '
-                  'd="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2Zm12 '
-                  '8H5v9h14v-9ZM5 8h14V6H5v2Zm2.5 4.5 1.4-1.4L11 13.2l4.1-4.1 1.4 1.4-5.5 5.5-3.5-3.5Z"/></svg>')
+MAANDEN_KORT = ['JAN', 'FEB', 'MRT', 'APR', 'MEI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEC']
 
 
 def sluitingen():
@@ -180,43 +178,47 @@ def sluitingen():
         weer = tot + dt.timedelta(days=1)
         while gesloten_op(weer) and (weer - tot).days < 30:
             weer += dt.timedelta(days=1)
-        periode = (f'van {datum(van)}<br>tot en met {datum(tot)}' if van != tot else f'op {datum(van)}')
-        out.append(f'''<section class="closure" data-tot="{s["tot"]}" aria-label="{esc(s["titel"])}">
-  {ICOON_KALENDER}
-  <div>
-    <h2 class="closure__title">{esc(s["titel"])}</h2>
-    <p class="closure__when">Wij zijn gesloten {periode}.</p>
-    <p class="closure__back">Vanaf {datum(weer)} staan we weer voor u klaar.</p>
+        periode = (f'Gesloten van {datum(van)} tot en met {datum(tot)}.' if van != tot
+                   else f'Gesloten op {datum(van)}.')
+        out.append(f'''<section class="closure" data-tot="{s["tot"]}" aria-labelledby="sluiting-{s["van"]}">
+  <p class="closure__date" aria-hidden="true"><span>{van.day}</span>{MAANDEN_KORT[van.month - 1]}</p>
+  <div class="closure__text">
+    <h2 class="closure__title" id="sluiting-{s["van"]}">{esc(s["titel"])}</h2>
+    <p class="closure__when">{periode}</p>
   </div>
+  <p class="closure__back">Terug open op<br><strong>{DAGEN[weer.weekday()]} {weer.day} {MAANDEN[weer.month - 1]}</strong></p>
 </section>''')
     return ''.join(out)
 
 
 # ---------------------------------------------------------------- blokken van de pagina
 
-def afdeling(path: Path, i: int):
+def afdeling(path: Path):
+    """Eén tegel in het mozaïek. tegel: groot | breed | kleur | foto"""
     meta, body = read_content(path)
-    titel, anker = meta['titel'], meta['anker']
-    fs = photos(meta['fotos'])
+    titel, anker, soort = meta['titel'], meta['anker'], meta.get('tegel', 'breed')
+    fs = photos(meta['fotos']) if meta.get('fotos') else []
     hoofd = STATIC / 'fotos' / meta['fotos'] / meta['hoofdfoto'] if meta.get('hoofdfoto') else (fs[0] if fs else None)
     if hoofd and not hoofd.exists():
         warnings.append(f'{path.name}: hoofdfoto {meta["hoofdfoto"]} ontbreekt')
         hoofd = fs[0] if fs else None
-    fig = ''
-    if hoofd:
-        rest = [f for f in fs if f != hoofd]
-        links = ''.join(f'<a class="glightbox" data-gallery="{anker}" href="/{f.relative_to(STATIC).as_posix()}" '
-                        f'aria-label="{esc(titel)}, foto {n + 2}" hidden></a>' for n, f in enumerate(rest))
-        meer = (f'<a class="dept__more" href="/{hoofd.relative_to(STATIC).as_posix()}" data-open="{anker}">'
-                f'Bekijk alle {len(fs)} foto\'s</a>') if len(fs) > 1 else ''
-        fig = (f'<figure class="dept__photo"><a class="glightbox" data-gallery="{anker}" '
-               f'href="/{hoofd.relative_to(STATIC).as_posix()}">'
-               f'{img(hoofd, f"{titel} van Doe Het Zelf Verwimp")}</a>{links}'
-               f'<figcaption>{meer}</figcaption></figure>')
-    cls = 'dept dept--flip' if i % 2 else 'dept'
-    return (f'<section class="{cls}" id="{anker}" aria-labelledby="{anker}-titel"><div class="wrap dept__grid">'
-            f'{fig}<div class="dept__text prose"><h2 id="{anker}-titel">{esc(titel)}</h2>{body}</div>'
-            f'</div></section>')
+    galerij = meer = ''
+    if fs:
+        eerst = ([hoofd] + [f for f in fs if f != hoofd]) if hoofd else fs
+        galerij = ''.join(f'<a class="glightbox" data-gallery="{anker}" href="/{f.relative_to(STATIC).as_posix()}" '
+                          f'aria-label="{esc(titel)}, foto {n + 1}" hidden></a>' for n, f in enumerate(eerst))
+        meer = (f'<a class="tile__more" href="/{eerst[0].relative_to(STATIC).as_posix()}" data-open="{anker}">'
+                f'{len(fs)} foto\'s</a>')
+    foto = img(hoofd, f'{titel} van Doe Het Zelf Verwimp', extra=' class="tile__img"') if hoofd and soort != 'kleur' else ''
+    kop = f'<h3 class="tile__title" id="{anker}-titel">{esc(titel)}</h3>'
+    if soort == 'foto':
+        inhoud = f'{foto}<div class="tile__card">{kop}{body}{meer}</div>'
+    elif soort == 'groot':
+        inhoud = f'{foto}<div class="tile__body"><div class="tile__head">{kop}{meer}</div>{body}</div>'
+    else:
+        inhoud = f'{foto}<div class="tile__body">{kop}{body}{meer}</div>'
+    return (f'<article class="tile tile--{soort}" id="{anker}" aria-labelledby="{anker}-titel">'
+            f'{inhoud}{galerij}</article>')
 
 
 def promoties():
@@ -229,8 +231,10 @@ def promoties():
         warnings.append(f'promoties verlopen op {tot}: blok niet getoond')
         return ''
     attr = f' data-tot="{tot}"' if tot else ''
+    periode = f'<p class="section-head__aside">{esc(meta["periode"])}</p>' if meta.get('periode') else ''
     return (f'<section class="promos" id="promoties"{attr} aria-labelledby="promoties-titel"><div class="wrap">'
-            f'<h2 id="promoties-titel">{esc(meta.get("titel", "Promoties"))}</h2>{body}</div></section>')
+            f'<div class="section-head"><h2 id="promoties-titel">{esc(meta.get("titel", "Promoties"))}</h2>{periode}</div>'
+            f'{body}</div></section>')
 
 
 def vacature():
@@ -243,32 +247,28 @@ def vacature():
 
 def contact():
     meta, body = read_content(CONTENT / 'bereikbaarheid.html')
-    fs = photos(meta['fotos']) if meta.get('fotos') else []
     park = STATIC / 'fotos/algemeen/parking.jpg'
-    return f'''<section class="visit" id="contact" aria-labelledby="contact-titel">
+    parkfoto = img(park, 'De ruime parking van Doe Het Zelf Verwimp', extra=' class="card__img"') if park.exists() else ''
+    return f'''<section class="visit" id="contact" aria-label="Openingsuren en contact">
   <div class="wrap visit__grid">
-    <div class="visit__hours">
-      <h2 id="contact-titel">Openingsuren</h2>
+    <div class="card">
+      <h2>Openingsuren</h2>
       {status_badge()}
       {uren_tabel()}
       <p class="hours-note" hidden></p>
     </div>
-    <div class="visit__address">
+    <div class="card card--contact">
       <h2>Adres en contact</h2>
       <address><strong>{esc(B["naam"])}</strong><br>{esc(B["straat"])}<br>{esc(B["gemeente"])}</address>
-      <ul class="contact-links">
-        <li><a href="tel:{B["telefoonLink"]}">{esc(B["telefoon"])}</a></li>
-        <li><a href="mailto:{B["email"]}">{esc(B["email"])}</a></li>
-      </ul>
-      <p class="visit__buttons">
+      <p><a href="tel:{B["telefoonLink"]}">{esc(B["telefoon"])}</a><br><a href="mailto:{B["email"]}">{esc(B["email"])}</a></p>
+      <p class="card__buttons">
         <a class="button" href="{esc(B["route"])}" rel="noopener" target="_blank">Route in Google Maps</a>
         <a class="button button--ghost" href="/documenten/bestelbon.pdf" target="_blank" rel="noopener">Bestelbon (pdf)<span class="sr-only">, opent in een nieuw venster</span></a>
       </p>
     </div>
-    <div class="visit__access">
-      <h2>Bereikbaarheid</h2>
-      {body}
-      {img(park, "De ruime parking van Doe Het Zelf Verwimp") if park.exists() else ""}
+    <div class="card card--photo">
+      {parkfoto}
+      <div class="card__inner"><h2>{esc(meta.get("titel", "Bereikbaarheid"))}</h2>{body}</div>
     </div>
   </div>
 </section>'''
@@ -302,22 +302,25 @@ def render(dest: Path, title, description, main, body_class='', promo_link=''):
 
 
 def build_home():
-    meta, lead = read_content(CONTENT / 'home.html')
-    hero = STATIC / 'fotos/algemeen/winkel-breed.jpg'
-    afd = ''.join(afdeling(p, i) for i, p in enumerate(sorted((CONTENT / 'afdelingen').glob('*.html'))))
+    meta, intro = read_content(CONTENT / 'home.html')
+    _, cijfers = read_content(CONTENT / 'cijfers.html')
+    tegels = ''.join(afdeling(p) for p in sorted((CONTENT / 'afdelingen').glob('*.html')))
+    intro = intro.replace('class="intro__title"', 'class="intro__title" id="afdelingen"', 1)
     main = f'''
 <section class="hero">
-  {img(hero, "De winkel van Doe Het Zelf Verwimp op de industriezone Wolfstee, ’s avonds verlicht", eager=True, extra=' class="hero__img"')}
   <div class="hero__frame" aria-hidden="true"></div>
   <div class="wrap hero__content">
-    <h1 class="hero__title"><span>Doe het zelf</span> <span>Houthandel</span> <span>Zagerij</span></h1>
     <p class="hero__place">Industriezone Wolfstee, Herentals</p>
+    <h1 class="hero__title">Doe het zelf<br>Houthandel<br>Zagerij</h1>
     {status_badge()}
   </div>
 </section>
+<div class="wrap stats-wrap">{cijfers}</div>
 <div class="wrap closures">{sluitingen()}</div>
-<div class="wrap intro">{lead}</div>
-{afd}
+<section class="depts wrap" aria-labelledby="afdelingen">
+  <div class="section-head">{intro}</div>
+  <div class="bento">{tegels}</div>
+</section>
 {promoties()}
 {vacature()}
 {contact()}'''

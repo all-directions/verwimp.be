@@ -6,19 +6,21 @@ geen database meer nodig. De site is nu één eenvoudige pagina met een nieuw on
 
 ## Opbouw
 
-Eén pagina, zonder menu. Van boven naar onder: foto met de status "nu open/gesloten", de melding van een
-sluiting (geel), een korte inleiding, de vier afdelingen (Winkel, Toonzaal, Werkplaats, Magazijn), de promoties,
-eventueel een vacature, en tot slot openingsuren, contact en bereikbaarheid.
+Eén pagina, zonder menu (ontwerp "Etalage"). Van boven naar onder: foto met de status "nu open/gesloten", een band
+met cijfers, de melding van een sluiting (geel), de afdelingen als mozaïek van tegels (Winkel, Toonzaal, Werkplaats,
+Magazijn), de promoties als kaarten, eventueel een vacature, en tot slot openingsuren, contact en bereikbaarheid.
+Bovenaan staan links naar Promoties en de Bestelbon en het telefoonnummer.
 
 | Map/bestand | Wat |
 |---|---|
-| `content/home.html` | Titel, beschrijving voor Google en de inleidende zin. |
-| `content/afdelingen/*.html` | Eén bestand per afdeling. Het cijfer vooraan bepaalt de volgorde. **Hier pas je tekst aan.** |
-| `content/promoties.html` | De promoties (tabel) met einddatum. |
+| `content/home.html` | Titel, beschrijving voor Google en de titel + inleiding boven de tegels. |
+| `content/cijfers.html` | De cijferband onder de foto (5000 m², …). De laatste is blauw. |
+| `content/afdelingen/*.html` | Eén tegel per afdeling. Het cijfer vooraan bepaalt de volgorde. **Hier pas je tekst aan.** |
+| `content/promoties.html` | De promoties als kaarten, met periode en einddatum. |
 | `content/vacature.html` | Tekst van de vacature (alleen zichtbaar als `"vacature": true`). |
-| `content/bereikbaarheid.html` | Tekst onder "Bereikbaarheid". |
-| `static/fotos/pagina/<afdeling>/` | Foto's per afdeling. Eén is de hoofdfoto, de rest opent via "Bekijk alle foto's". |
-| `config.json` | Openingsuren, sluitingen (verlof), vacature aan/uit, contactgegevens, `noindex` (testmodus). |
+| `content/bereikbaarheid.html` | Tekst onder de parkingfoto. |
+| `static/fotos/pagina/<afdeling>/` | Foto's per afdeling. Eén is de foto op de tegel, alle foto's openen via "… foto's". |
+| `config.json` | Openingsuren, sluitingen (verlof), feestdagen, vacature aan/uit, contactgegevens, `noindex` (testmodus). |
 | `src/layout.html` | Header en footer. |
 | `src/oude-adressen.json` | Oude WPID's → blok op de pagina (wordt niet meer aangepast). |
 | `src/assets/` | CSS, JavaScript, lettertypes (Barlow, OFL-licentie), logo en GLightbox (MIT). |
@@ -30,14 +32,20 @@ Een afdelingsbestand begint met een kop:
 
 ```html
 <!--
-titel: Toonzaal
-anker: toonzaal                 (adres van het blok: verwimp.be/#toonzaal)
-fotos: pagina/toonzaal          (fotomap onder static/fotos/)
-hoofdfoto: dsc_0082.jpg         (de grote foto; zonder deze regel de eerste foto van de map)
+titel: Werkplaats
+anker: werkplaats               (adres van de tegel: verwimp.be/#werkplaats)
+tegel: kleur                    (groot = donker met foto, 2×2 | breed = foto + tekst naast elkaar |
+                                 kleur = blauw zonder foto | foto = foto met tekstkaart erop)
+fotos: pagina/werkplaats        (fotomap onder static/fotos/)
+hoofdfoto: dsc_0174.jpg         (de foto op de tegel; zonder deze regel de eerste foto van de map)
 -->
-<h3>…</h3>
-<p>…</p>
+<p>Korte tekst.</p>
+<ul class="chips"><li>label</li>…</ul>       (labels, zoals bij de Winkel)
+<ol class="steps"><li>stap</li>…</ol>        (genummerde stappen, zoals bij de Werkplaats)
 ```
+
+Het mozaïek is gemaakt voor deze volgorde: groot, breed, kleur, foto. Een andere volgorde of een vijfde tegel kan,
+maar kijk dan lokaal of het nog mooi in elkaar past.
 
 **Werkwijze:** maak een branch van `main` → pas aan → `python3 build.py` → bekijk lokaal met
 `npx wrangler dev` (http://localhost:8787, met dezelfde headers en redirects als Cloudflare; Node.js nodig) →
@@ -59,12 +67,14 @@ Een pull request krijgt automatisch een eigen preview-adres. Na de merge bouwt e
   feestdag? Zet de datum in `openOpFeestdag`, bv. `["2027-11-11"]`.
 - **Openingsuren:** `openingsuren` in `config.json`. Een dag zonder uren (`[]`) is een sluitingsdag.
   De status ("Nu open tot 18.00", "Middagpauze, terug open om 13.00") volgt hier automatisch uit.
-- **Promoties:** pas `content/promoties.html` aan: de `titel` en de einddatum `tot` in de kop, en per promotie een
-  tabelrij `<tr><th scope="row">Omschrijving</th><td>-10%</td></tr>`. Na de einddatum verdwijnt het blok vanzelf.
+- **Promoties:** pas `content/promoties.html` aan: `periode` en de einddatum `tot` in de kop, en per promotie een
+  kaart `<li><strong>-10%</strong> Omschrijving <span>extra uitleg</span></li>`. Een vaste prijs krijgt een witte
+  kaart: `<li class="price"><strong>€ 35,95</strong> Betonplex 21 mm <span>per plaat</span></li>`.
+  Na de einddatum verdwijnt het blok vanzelf, samen met de link bovenaan.
   Zijn er geen promoties, verwijder dan het bestand.
 - **Vacature tonen:** zet `"vacature": true` in `config.json`. De tekst staat in `content/vacature.html`.
 - **Foto toevoegen of vervangen:** zet de foto (jpg, liefst max. 1600 px) in `static/fotos/pagina/<afdeling>/`.
-  Alle foto's in die map komen in de galerij, alfabetisch op bestandsnaam.
+  Alle foto's in die map komen in de galerij (eerst de hoofdfoto, dan alfabetisch op bestandsnaam).
 - **Nieuwe bestelbon:** vervang `static/documenten/bestelbon.pdf` (zelfde naam houden).
 
 `build.py` meldt het als een foto of fotomap ontbreekt, als een link nergens naartoe wijst of als de promoties verlopen zijn.
