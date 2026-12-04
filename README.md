@@ -1,7 +1,7 @@
 # verwimp.be: statische versie
 
 Vervangt de oude VB.NET-site van Doe Het Zelf Verwimp (`Default.aspx?Menu=…&MIID=…&WPID=…`, inhoud uit de
-SQL-database `DHZ`) door gewone HTML-bestanden op Azure Static Web Apps. Er draait geen servercode meer en er is
+SQL-database `DHZ`) door gewone HTML-bestanden op Cloudflare (Workers, alleen statische bestanden). Er draait geen servercode meer en er is
 geen database meer nodig. De site is nu één eenvoudige pagina met een nieuw ontwerp, met hetzelfde logo en dezelfde kleuren.
 
 ## Opbouw
@@ -23,7 +23,7 @@ eventueel een vacature, en tot slot openingsuren, contact en bereikbaarheid.
 | `src/oude-adressen.json` | Oude WPID's → blok op de pagina (wordt niet meer aangepast). |
 | `src/assets/` | CSS, JavaScript, lettertypes (Barlow, OFL-licentie), logo en GLightbox (MIT). |
 | `build.py` | Bouwt `site/` (Python 3, geen extra packages). |
-| `tools/serve.py` | Lokale testserver met dezelfde headers en redirects als Azure. |
+| `wrangler.jsonc` | Instellingen voor Cloudflare (projectnaam `verwimp-be`, map `site/`, 404-pagina). |
 | `site/` | Resultaat. Wordt door GitHub Actions gebouwd en staat niet in Git. Pas het nooit rechtstreeks aan. |
 
 Een afdelingsbestand begint met een kop:
@@ -40,7 +40,8 @@ hoofdfoto: dsc_0082.jpg         (de grote foto; zonder deze regel de eerste foto
 ```
 
 **Werkwijze:** maak een branch van `main` → pas aan → `python3 build.py` → bekijk lokaal met
-`python3 tools/serve.py` (http://localhost:8080) → pull request → merge naar `main`.
+`npx wrangler dev` (http://localhost:8787, met dezelfde headers en redirects als Cloudflare; Node.js nodig) →
+pull request → merge naar `main`.
 Een pull request krijgt automatisch een eigen preview-adres. Na de merge bouwt en publiceert GitHub Actions de site.
 
 ### Veelvoorkomende wijzigingen
@@ -64,19 +65,25 @@ Een pull request krijgt automatisch een eigen preview-adres. Na de merge bouwt e
 
 ## Oude adressen
 
-- `/Default.aspx?…&WPID=…` toont `legacy.html`, dat in de browser doorstuurt naar het juiste blok
+- `/Default.aspx?…&WPID=…` (ook `default.aspx`) is een HTML-bestand dat in de browser doorstuurt naar het juiste blok
   (127 WPID's: alle winkelafdelingen naar `/#winkel`, alle magazijnafdelingen naar `/#magazijn`, contact en parking
-  naar `/#contact`, …). Static Web Apps kan niet op de querystring matchen, daarom gebeurt dit met JavaScript.
+  naar `/#contact`, …). Cloudflare kan in `_redirects` niet op de querystring matchen, daarom gebeurt dit met JavaScript.
   Een onbekende WPID gaat naar `/`.
-- `/UserFiles/File/PDF/Bestelbon.pdf` (ook met kleine `f`) → 301 naar `/documenten/bestelbon.pdf`.
+- `/UserFiles/File/PDF/Bestelbon.pdf` (ook met kleine letters) → 301 naar `/documenten/bestelbon.pdf`.
 - Alle andere oude adressen geven de 404-pagina, met een knop naar de website.
 
 ## Publiceren
 
-1. Static Web App `stapp-verwimpbe-prod` (Free) in `rg-web-prod-weu`, bron *Other*.
-2. Deploymenttoken in het GitHub-secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
-3. Push naar `main` → workflow `.github/workflows/azure-static-web-apps.yml` bouwt `site/` en publiceert.
-4. Zolang `"noindex": true` in `config.json` staat, stuurt de site `X-Robots-Tag: noindex` en blokkeert
+1. Cloudflare Worker `verwimp-be` (gratis plan), alleen statische bestanden. Testadres: `verwimp-be.<account>.workers.dev`.
+2. GitHub-secrets: `CLOUDFLARE_API_TOKEN` (sjabloon *Edit Cloudflare Workers*) en eventueel `CLOUDFLARE_ACCOUNT_ID`
+   (alleen nodig als het token toegang heeft tot meer dan één account).
+3. Push naar `main` → workflow `.github/workflows/cloudflare.yml` bouwt `site/` en publiceert.
+   Een pull request krijgt een eigen preview-adres (`pr-<nummer>-verwimp-be.<account>.workers.dev`), dat als
+   commentaar in de pull request verschijnt. De live site blijft daarbij ongemoeid.
+4. Headers en redirects staan in `site/_headers` en `site/_redirects`, die `build.py` maakt.
+5. Het domein koppel je in Cloudflare: *Workers & Pages → verwimp-be → Settings → Domains & Routes → Add → Custom
+   domain* (`verwimp.be` en `www.verwimp.be`). Cloudflare zet de DNS-records en het certificaat zelf.
+6. Zolang `"noindex": true` in `config.json` staat, stuurt de site `X-Robots-Tag: noindex` en blokkeert
    `robots.txt` alles. Zet het op `false` bij het live zetten.
 
 ## DNS (vastgelegd op 3-12-2026, vóór de migratie)
@@ -120,7 +127,7 @@ TTL overal 21600 s (6 uur). Aandachtspunten bij de verhuis naar Cloudflare:
   (nu een knop "Route in Google Maps", geen cookies van Google), het beheerscherm (`Tools_v2`) en alle foto's van de
   afzonderlijke afdelingen en opendeurdagen.
 - **Geen externe scripts of fonts**; jQuery, MooTools en Slimbox zijn weg (GLightbox voor de foto's).
-  Security headers via `staticwebapp.config.json`: CSP, HSTS, X-Frame-Options en nosniff.
+  Security headers via `_headers`: CSP, HSTS, X-Frame-Options en nosniff.
 - `googlehostedservice.html` (oude verificatie van Google Workspace) is behouden voor de zekerheid.
 
 ## Aandachtspunt voor de oude server

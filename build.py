@@ -295,6 +295,9 @@ def build_404():
     render(OUT / '404.html', meta['title'] + ' | DHZ Verwimp', '', f'<div class="wrap notfound">{body}</div>')
 
 
+LEGACY_NAMEN = ('Default.aspx', 'default.aspx')  # paden zijn hoofdlettergevoelig bij Cloudflare
+
+
 def build_legacy():
     """Oude adressen (Default.aspx?WPID=…) → het juiste blok op de pagina."""
     mapping = (SRC / 'oude-adressen.json').read_text(encoding='utf-8')
@@ -305,35 +308,39 @@ def build_legacy():
 <script src="{asset('/assets/js/legacy.js')}"></script></head>
 <body><div id="legacy" data-map="{data}"></div>
 <p>Deze pagina is verhuisd. <a href="/">Ga naar de website van Doe Het Zelf Verwimp</a>.</p></body></html>'''
-    (OUT / 'legacy.html').write_text(page, encoding='utf-8')
+    for naam in LEGACY_NAMEN:
+        (OUT / naam).write_text(page, encoding='utf-8')
 
 
-def swa_config():
-    cache = {'Cache-Control': 'public, max-age=604800'}
-    routes = [
-        {'route': '/index.html', 'redirect': '/', 'statusCode': 301},
-        {'route': '/Default.aspx', 'rewrite': '/legacy.html'},
-        {'route': '/UserFiles/File/PDF/Bestelbon.pdf', 'redirect': '/documenten/bestelbon.pdf', 'statusCode': 301},
-        {'route': '/UserFiles/file/PDF/Bestelbon.pdf', 'redirect': '/documenten/bestelbon.pdf', 'statusCode': 301},
-        {'route': '/legacy.html', 'headers': {'Cache-Control': 'no-cache'}},
-        {'route': '/assets/*', 'headers': cache},
-        {'route': '/fotos/*', 'headers': cache},
+def cloudflare_config():
+    """_headers en _redirects voor Cloudflare (Workers static assets)."""
+    csp = ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
+           "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
+           "form-action 'none'; object-src 'none'")
+    alle = [
+        f'Content-Security-Policy: {csp}',
+        'X-Content-Type-Options: nosniff',
+        'X-Frame-Options: DENY',
+        'Referrer-Policy: strict-origin-when-cross-origin',
+        'Permissions-Policy: camera=(), microphone=(), geolocation=()',
+        'Strict-Transport-Security: max-age=31536000',
     ]
-    headers = {
-        'Content-Security-Policy': ("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-                                    "script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; "
-                                    "base-uri 'self'; form-action 'none'; object-src 'none'"),
-        'X-Content-Type-Options': 'nosniff',
-        'X-Frame-Options': 'DENY',
-        'Referrer-Policy': 'strict-origin-when-cross-origin',
-        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-        'Strict-Transport-Security': 'max-age=31536000',
-    }
     if CFG.get('noindex'):
-        headers['X-Robots-Tag'] = 'noindex, nofollow'
-    conf = {'routes': routes, 'responseOverrides': {'404': {'rewrite': '/404.html', 'statusCode': 404}},
-            'globalHeaders': headers, 'mimeTypes': {'.woff2': 'font/woff2'}}
-    (OUT / 'staticwebapp.config.json').write_text(json.dumps(conf, indent=2) + '\n', encoding='utf-8')
+        alle.append('X-Robots-Tag: noindex, nofollow')
+    regels = ['/*'] + [f'  {h}' for h in alle] + ['']
+    for pad in ('/assets/*', '/fotos/*'):
+        regels += [pad, '  Cache-Control: public, max-age=604800', '']
+    # oude adressen: Default.aspx is een HTML-bestand dat naar het juiste blok doorstuurt
+    for naam in LEGACY_NAMEN:
+        regels += [f'/{naam}', '  Content-Type: text/html; charset=utf-8', '  Cache-Control: no-cache', '']
+    (OUT / '_headers').write_text('\n'.join(regels), encoding='utf-8')
+
+    redirects = [
+        '/UserFiles/File/PDF/Bestelbon.pdf /documenten/bestelbon.pdf 301',
+        '/UserFiles/file/PDF/Bestelbon.pdf /documenten/bestelbon.pdf 301',
+        '/userfiles/file/pdf/bestelbon.pdf /documenten/bestelbon.pdf 301',
+    ]
+    (OUT / '_redirects').write_text('\n'.join(redirects) + '\n', encoding='utf-8')
 
 
 def sitemap_robots():
@@ -354,7 +361,7 @@ def copy_assets():
 
 
 def check_links():
-    for page in OUT.glob('*.html'):
+    for page in list(OUT.glob('*.html')) + [OUT / n for n in LEGACY_NAMEN]:
         text = page.read_text(encoding='utf-8')
         for url in re.findall(r'(?:href|src)="(/[^"#?]*)', text):
             target = OUT / url.lstrip('/')
@@ -376,7 +383,7 @@ def main():
     build_home()
     build_404()
     build_legacy()
-    swa_config()
+    cloudflare_config()
     sitemap_robots()
     check_links()
     print('site/ gebouwd')

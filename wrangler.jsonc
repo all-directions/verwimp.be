@@ -1,0 +1,14 @@
+// Cloudflare Workers: alleen statische bestanden uit site/ (geen servercode).
+// Publiceren gebeurt via GitHub Actions (.github/workflows/cloudflare.yml).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "verwimp-be",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  "preview_urls": true
+}
