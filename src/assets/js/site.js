@@ -32,6 +32,10 @@
   document.querySelectorAll('.closure[data-tot], .promos[data-tot]').forEach(function (el) {
     if (el.getAttribute('data-tot') < nu.datum) { el.remove(); }
   });
+  if (document.querySelector('.promos') === null && document.querySelector('body.home')) {
+    var promoLink = document.querySelector('.header-links__promo');
+    if (promoLink) { promoLink.remove(); }
+  }
 
   /* ---------- vandaag markeren in de urentabellen ---------- */
   var vandaagIdx = (weekdag(nu.datum) + 6) % 7; // 0 = maandag (volgorde in de tabel)

@@ -245,7 +245,7 @@ def contact():
 LAYOUT = (SRC / 'layout.html').read_text(encoding='utf-8')
 
 
-def render(dest: Path, title, description, main, body_class=''):
+def render(dest: Path, title, description, main, body_class='', promo_link=''):
     robots = '<meta name="robots" content="noindex">' if CFG.get('noindex') else ''
     repl = {
         'title': esc(title), 'description': esc(description or ''), 'canonical': CFG['domein'] + '/',
@@ -253,7 +253,7 @@ def render(dest: Path, title, description, main, body_class=''):
         'css': asset('/assets/css/site.css'), 'js': asset('/assets/js/site.js'), 'jsflag': asset('/assets/js/js.js'),
         'lightbox_css': asset('/assets/vendor/glightbox/glightbox.min.css'),
         'lightbox_js': asset('/assets/vendor/glightbox/glightbox.min.js'),
-        'main': main, 'body_class': body_class, 'footer_hours': uren_tabel(compact=True),
+        'main': main, 'body_class': body_class, 'promo_link': promo_link, 'footer_hours': uren_tabel(compact=True),
         'naam': esc(B['naam']), 'straat': esc(B['straat']), 'gemeente': esc(B['gemeente']),
         'telefoon': esc(B['telefoon']), 'telefoonLink': B['telefoonLink'], 'email': esc(B['email']),
         'jaar': str(TODAY.year), 'ondernemingsnummer': esc(B['ondernemingsnummer']),
@@ -287,12 +287,20 @@ def build_home():
 {promoties()}
 {vacature()}
 {contact()}'''
-    render(OUT / 'index.html', meta['title'], meta.get('description'), main, body_class='home')
+    # link "Promoties" bovenaan alleen als het blok er staat; site.js haalt hem weg na de einddatum
+    promo_link = ('<li class="header-links__promo"><a href="#promoties">Promoties</a></li>'
+                  if 'id="promoties"' in main else '')
+    render(OUT / 'index.html', meta['title'], meta.get('description'), main, body_class='home',
+           promo_link=promo_link)
 
 
 def build_404():
     meta, body = read_content(CONTENT / '404.html')
-    render(OUT / '404.html', meta['title'] + ' | DHZ Verwimp', '', f'<div class="wrap notfound">{body}</div>')
+    promo = CONTENT / 'promoties.html'
+    actief = promo.exists() and dt.date.fromisoformat(read_content(promo)[0].get('tot', '9999-12-31')) >= TODAY
+    promo_link = '<li class="header-links__promo"><a href="/#promoties">Promoties</a></li>' if actief else ''
+    render(OUT / '404.html', meta['title'] + ' | DHZ Verwimp', '', f'<div class="wrap notfound">{body}</div>',
+           promo_link=promo_link)
 
 
 LEGACY_NAMEN = ('Default.aspx', 'default.aspx')  # paden zijn hoofdlettergevoelig bij Cloudflare
