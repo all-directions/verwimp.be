@@ -1,0 +1,31 @@
+{
+  "domein": "https://www.verwimp.be",
+  "noindex": true,
+  "bedrijf": {
+    "naam": "Doe Het Zelf Verwimp NV",
+    "kort": "Verwimp",
+    "straat": "Industriezone Wolfstee 11",
+    "gemeente": "2200 Herentals",
+    "telefoon": "014 22 27 10",
+    "telefoonLink": "+3214222710",
+    "email": "info@verwimp.be",
+    "ondernemingsnummer": "BE 0447.700.728",
+    "route": "https://www.google.com/maps/search/?api=1&query=DHZ+Verwimp+Industriezone+Wolfstee+11+2200+Herentals"
+  },
+  "openingsuren": [
+    { "dag": "Maandag", "uren": [["09:00", "12:00"], ["13:00", "18:00"]] },
+    { "dag": "Dinsdag", "uren": [["09:00", "12:00"], ["13:00", "18:00"]] },
+    { "dag": "Woensdag", "uren": [] },
+    { "dag": "Donderdag", "uren": [["09:00", "12:00"], ["13:00", "18:00"]] },
+    { "dag": "Vrijdag", "uren": [["09:00", "12:00"], ["13:00", "18:00"]] },
+    { "dag": "Zaterdag", "uren": [["09:00", "12:00"], ["13:00", "16:00"]] },
+    { "dag": "Zondag", "uren": [] }
+  ],
+  "sluitingen": [
+    { "titel": "Zomersluiting", "van": "2026-07-19", "tot": "2026-07-26" },
+    { "titel": "Zomersluiting", "van": "2026-08-16", "tot": "2026-08-30" },
+    { "titel": "Kerstverlof", "van": "2026-12-25", "tot": "2027-01-04" }
+  ],
+  "sluitingVooraf": 60,
+  "vacature": false
+}

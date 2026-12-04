@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="nl-BE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+{{robots}}
+<link rel="canonical" href="{{canonical}}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="nl_BE">
+<meta property="og:site_name" content="Doe Het Zelf Verwimp">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:image" content="{{og_image}}">
+<meta name="theme-color" content="#3E3EFF">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{css}}">
+<link rel="stylesheet" href="{{lightbox_css}}">
+<script src="{{jsflag}}"></script>
+<script src="{{lightbox_js}}" defer></script>
+<script src="{{js}}" defer></script>
+</head>
+<body class="{{body_class}}">
+<a class="skip" href="#inhoud">Naar de inhoud</a>
+<header class="site-header">
+  <div class="wrap site-header__bar">
+    <a class="brand" href="/" aria-label="Doe Het Zelf Verwimp, naar het begin van de pagina">
+      <img class="brand__logo" src="/assets/img/logo.svg" width="72" height="54" alt="">
+      <span class="brand__name">Verwimp</span>
+      <span class="brand__tag">Doe het zelf – Houthandel – Zagerij</span>
+    </a>
+    <a class="header-phone" href="tel:{{telefoonLink}}">{{telefoon}}</a>
+  </div>
+</header>
+<main id="inhoud">
+{{main}}
+</main>
+<footer class="site-footer">
+  <div class="wrap site-footer__bar">
+    <img class="site-footer__logo" src="/assets/img/logo.svg" width="72" height="54" alt="DHZ Verwimp">
+    <p>{{naam}}<br>{{straat}}, {{gemeente}}</p>
+    <p><a href="tel:{{telefoonLink}}">{{telefoon}}</a><br><a href="mailto:{{email}}">{{email}}</a></p>
+    <p class="site-footer__legal">© {{jaar}} Verwimp NV<br>Ondernemingsnummer {{ondernemingsnummer}}</p>
+  </div>
+</footer>
+</body>
+</html>
