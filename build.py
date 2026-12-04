@@ -105,11 +105,43 @@ def asset(path):
 
 # ---------------------------------------------------------------- openingsuren en sluitingen
 
+def pasen(jaar):
+    """Paaszondag (Gregoriaanse kalender, anonieme methode)."""
+    a, b, c = jaar % 19, jaar // 100, jaar % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    maand = (h + l - 7 * m + 114) // 31
+    dag = (h + l - 7 * m + 114) % 31 + 1
+    return dt.date(jaar, maand, dag)
+
+
+def feestdagen(jaar):
+    """Belgische wettelijke feestdagen: {datum: naam}."""
+    p = pasen(jaar)
+    return {
+        dt.date(jaar, 1, 1): 'Nieuwjaar', p + dt.timedelta(days=1): 'Paasmaandag', dt.date(jaar, 5, 1): 'Dag van de Arbeid',
+        p + dt.timedelta(days=39): 'Hemelvaart', p + dt.timedelta(days=50): 'Pinkstermaandag',
+        dt.date(jaar, 7, 21): 'Nationale feestdag', dt.date(jaar, 8, 15): 'O.L.V.-Hemelvaart',
+        dt.date(jaar, 11, 1): 'Allerheiligen', dt.date(jaar, 11, 11): 'Wapenstilstand', dt.date(jaar, 12, 25): 'Kerstmis',
+    }
+
+
+def feestdag(d: dt.date):
+    if not CFG.get('feestdagen') or d.isoformat() in CFG.get('openOpFeestdag', []):
+        return None
+    return feestdagen(d.year).get(d)
+
+
 def gesloten_op(d: dt.date):
     for s in CFG.get('sluitingen', []):
         if dt.date.fromisoformat(s['van']) <= d <= dt.date.fromisoformat(s['tot']):
             return True
-    return not CFG['openingsuren'][d.weekday()]['uren']
+    return bool(feestdag(d)) or not CFG['openingsuren'][d.weekday()]['uren']
 
 
 def uren_tabel(compact=False):
@@ -125,7 +157,8 @@ def uren_tabel(compact=False):
 
 
 def status_badge():
-    data = {'uren': [d['uren'] for d in CFG['openingsuren']], 'sluitingen': CFG.get('sluitingen', [])}
+    data = {'uren': [d['uren'] for d in CFG['openingsuren']], 'sluitingen': CFG.get('sluitingen', []),
+            'feestdagen': bool(CFG.get('feestdagen')), 'openOpFeestdag': CFG.get('openOpFeestdag', [])}
     j = esc(json.dumps(data, separators=(',', ':')), quote=True)
     return (f'<p class="status" data-hours="{j}" hidden><span class="status__dot"></span>'
             f'<span class="status__text"></span></p>')
@@ -218,6 +251,7 @@ def contact():
       <h2 id="contact-titel">Openingsuren</h2>
       {status_badge()}
       {uren_tabel()}
+      <p class="hours-note" hidden></p>
     </div>
     <div class="visit__address">
       <h2>Adres en contact</h2>
@@ -228,7 +262,7 @@ def contact():
       </ul>
       <p class="visit__buttons">
         <a class="button" href="{esc(B["route"])}" rel="noopener" target="_blank">Route in Google Maps</a>
-        <a class="button button--ghost" href="/documenten/bestelbon.pdf">Bestelbon (pdf)</a>
+        <a class="button button--ghost" href="/documenten/bestelbon.pdf" target="_blank" rel="noopener">Bestelbon (pdf)<span class="sr-only">, opent in een nieuw venster</span></a>
       </p>
     </div>
     <div class="visit__access">

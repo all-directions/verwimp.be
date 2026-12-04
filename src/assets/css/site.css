@@ -204,6 +204,9 @@ a[href^="tel:"] { white-space: nowrap; }
 .hours th, .hours td { text-align: left; padding: .45rem 0; border-bottom: 1px solid var(--lijn); vertical-align: top; }
 .hours th { font-weight: 600; padding-right: 1.5rem; width: 7.5rem; }
 .hours .closed td { color: var(--lei-zacht); }
+.hours tr.is-today.is-exception td { color: var(--rood); }
+.hours-note { margin: .9rem 0 0; padding-left: .75rem; border-left: 3px solid var(--geel); max-width: 26rem; }
+.hours-note[hidden] { display: none; }
 .hours tr.is-today th, .hours tr.is-today td { color: var(--blauw); font-weight: 600; }
 
 /* ------------------------------------------------ 404 */

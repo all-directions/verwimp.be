@@ -27,5 +27,7 @@
     { "titel": "Kerstverlof", "van": "2026-12-25", "tot": "2027-01-04" }
   ],
   "sluitingVooraf": 60,
+  "feestdagen": true,
+  "openOpFeestdag": [],
   "vacature": false
 }

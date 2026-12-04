@@ -50,7 +50,13 @@ Een pull request krijgt automatisch een eigen preview-adres. Na de merge bouwt e
   `{ "titel": "Kerstverlof", "van": "2027-12-24", "tot": "2028-01-03" }`.
   Het gele blok verschijnt automatisch vanaf `sluitingVooraf` dagen (60) voor de start, met de datum waarop de
   winkel weer open is. Na de einddatum verdwijnt het vanzelf, ook zonder nieuwe build. Tijdens de sluiting meldt de
-  status "Gesloten (kerstverlof)".
+  status "Gesloten (kerstverlof). Weer open dinsdag 5 januari vanaf 9.00", en in de urentabel staat bij vandaag
+  "gesloten (kerstverlof)".
+- **Feestdagen:** met `"feestdagen": true` is de winkel automatisch gesloten op de Belgische wettelijke feestdagen
+  (Nieuwjaar, Paasmaandag, 1 mei, Hemelvaart, Pinkstermaandag, 21 juli, 15 augustus, 1 en 11 november, Kerstmis).
+  Pasen en de dagen die ervan afhangen worden elk jaar zelf berekend. De status meldt dan bv. "Gesloten (Paasmaandag)",
+  en tot 14 dagen vooraf staat onder de urentabel "Gesloten op maandag 29 maart (Paasmaandag)". Toch open op een
+  feestdag? Zet de datum in `openOpFeestdag`, bv. `["2027-11-11"]`.
 - **Openingsuren:** `openingsuren` in `config.json`. Een dag zonder uren (`[]`) is een sluitingsdag.
   De status ("Nu open tot 18.00", "Middagpauze, terug open om 13.00") volgt hier automatisch uit.
 - **Promoties:** pas `content/promoties.html` aan: de `titel` en de einddatum `tot` in de kop, en per promotie een
